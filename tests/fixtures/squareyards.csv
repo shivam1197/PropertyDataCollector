@@ -1,0 +1,2 @@
+propertyId,propertyUrl,title,city,locality,societyName,property_type,transaction_type,configuration,askingPrice,saleableArea,saleableAreaUnit,area_definition,floor,description
+fixture-s1,https://example.invalid/s1,Synthetic apartment,Delhi,Sheikh Sarai Phase I,Fixture Society,Apartment,resale,2 BHK,1.25 Cr,905,sq ft,carpet,2,Synthetic description for a two bedroom second floor apartment with balcony.

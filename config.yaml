@@ -1,0 +1,11 @@
+city: New Delhi
+locality: Sheikh Sarai
+phases: [Phase I, Phase II]
+transaction: sale
+limit: 100
+price_deviation: 0.10
+minimum_area: 150
+maximum_area: 15000
+freshness_days: 90
+outlier_min_samples: 8
+ranking_min_samples: 20

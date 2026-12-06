@@ -1,0 +1,13 @@
+Scrapy>=2.12,<3
+playwright>=1.50,<2
+httpx>=0.28,<1
+beautifulsoup4>=4.13,<5
+pydantic>=2.10,<3
+pandas>=2.2,<3
+SQLAlchemy>=2.0,<3
+streamlit>=1.44,<2
+plotly>=6,<7
+pytest>=8,<10
+openpyxl>=3.1,<4
+PyYAML>=6,<7
+python-dotenv>=1,<2
