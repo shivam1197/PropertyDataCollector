@@ -4,7 +4,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
-SOURCES = ("housing", "squareyards", "magicbricks", "99acres", "nobroker")
+SOURCES = ("housing", "squareyards", "magicbricks", "99acres", "nobroker", "dda")
 
 
 class Settings(BaseModel):
@@ -14,7 +14,7 @@ class Settings(BaseModel):
     transaction: Literal["sale", "rent"] = "sale"
     bhk: list[int] = []
     property_types: list[str] = []
-    sources: list[Literal["housing", "squareyards", "magicbricks", "99acres", "nobroker"]] = list(SOURCES)
+    sources: list[Literal["housing", "squareyards", "magicbricks", "99acres", "nobroker", "dda"]] = list(SOURCES[:-1])
     limit: int = Field(default=100, ge=1, le=100)
     price_deviation: float = Field(default=0.10, ge=0)
     minimum_area: float = Field(default=150, gt=0)

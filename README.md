@@ -53,7 +53,7 @@ headers. JSON accepts a top-level array or an object with a `records` or
 `reported_area_definition`. Area definitions are carpet, built-up and
 super built-up. Fields ending in `_sqft` require square feet. See the
 [full import column list](collectors/base.py) and each source adapter for aliases.
-Aliases are supported import conventions demonstrated by synthetic fixtures.
+Aliases are supported import conventions.
 Provider export schemas may require a column mapping before import.
 
 For a separately authorized machine-readable export endpoint, use
@@ -63,12 +63,19 @@ Use `--rate-delay`, `--retries` and `--request-timeout` to configure requests.
 A robots file and allowed feed path are required. HTTPS redirects, authentication
 workarounds and HTML responses stop the attempt. Feed responses are not cached.
 
-For a synthetic end-to-end run:
+## Vasant Kunj public records
+
+The Delhi Development Authority adapter accepts documented housing auction
+schedules. This command imports the published 2026 Vasant Kunj row:
 
 ```sh
-python cli.py collect --fixture --import housing=tests/fixtures/housing.json \
-  --import squareyards=tests/fixtures/squareyards.csv
+python cli.py --config config.vasant-kunj.yaml collect \
+  --import dda=data/published/dda-vasant-kunj-2026-premium.csv
+python cli.py export --format excel
 ```
+
+The [Vasant Kunj source notes](docs/vasant-kunj.md) link the official schedules
+and explain how to run the two historical batches separately.
 
 ## Interpreting reports
 
@@ -115,7 +122,7 @@ Production PostgreSQL/PostGIS migrations and spatial queries are future work.
 
 ## Validation
 
-`python -m pytest -q` runs fixture, mocked HTTP, SQLite integration, export and
+`python -m pytest -q` runs published-record integration, HTTP transport, SQLite, export and
 Streamlit page tests. It does not contact the five listing websites. The initial
 Sheikh Sarai access check recorded zero authorized listings from each website.
 There is no empirical comparison or measured source ranking from that run.

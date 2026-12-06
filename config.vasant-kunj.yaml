@@ -1,0 +1,6 @@
+city: New Delhi
+locality: Vasant Kunj
+phases: []
+transaction: sale
+sources: [dda]
+limit: 100

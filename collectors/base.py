@@ -7,9 +7,9 @@ from urllib.parse import urlsplit, urlunsplit
 
 CANONICAL = """
 listing_id url title city locality sub_locality project property_type transaction_type
-bhk bathrooms price reported_ppsf area area_unit area_definition reported_area_definition
+bhk bathrooms price price_basis reported_ppsf area area_unit area_definition reported_area_definition
 carpet_sqft built_up_sqft super_built_up_sqft floor total_floors property_age furnishing
-latitude longitude coordinate_precision published_at updated_at verification_status description
+latitude longitude coordinate_precision published_at updated_at verification_status listing_status description
 """.split()
 
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")

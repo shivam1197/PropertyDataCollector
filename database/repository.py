@@ -39,12 +39,12 @@ class Repository:
     def runs(self):
         with self.engine.connect() as connection:
             return [dict(row) for row in connection.execute(
-                select(t.runs).order_by(t.runs.c.started_at.desc(), t.runs.c.id.desc())
+                select(t.runs).where(t.runs.c.mode.in_(("authorized_import", "live_access_check"))).order_by(t.runs.c.started_at.desc(), t.runs.c.id.desc())
             ).mappings()]
 
     def read(self, run_id=None):
         with self.engine.connect() as connection:
-            query = select(t.runs)
+            query = select(t.runs).where(t.runs.c.mode.in_(("authorized_import", "live_access_check")))
             if run_id:
                 query = query.where(t.runs.c.id == run_id)
             query = query.order_by(t.runs.c.started_at.desc(), t.runs.c.id.desc()).limit(1)

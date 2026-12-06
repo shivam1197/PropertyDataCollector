@@ -41,7 +41,6 @@ def main():
     collect_args.add_argument("--request-timeout", type=float, default=15)
     collect_args.add_argument("--retries", type=int, default=2)
     collect_args.add_argument("--rate-delay", type=float, default=2)
-    collect_args.add_argument("--fixture", action="store_true", help="Label all input as synthetic test data")
     for command in ("evaluate", "export"):
         sub = commands.add_parser(command)
         run_choice = sub.add_mutually_exclusive_group()
@@ -67,8 +66,6 @@ def main():
                 inputs[name] = path
             if args.request_timeout <= 0 or args.retries < 0 or args.rate_delay < 1:
                 parser.error("Use a positive timeout, non-negative retries, and a rate delay of at least one second")
-            if args.fixture and args.authorized_feed:
-                parser.error("Synthetic fixture mode accepts local files only")
             for pair in args.authorized_feed:
                 name, sep, url = pair.partition("=")
                 if not sep or name not in config.sources or not url or name in inputs:
@@ -78,10 +75,8 @@ def main():
                                                          retries=args.retries, delay=args.rate_delay))
                 except (ValueError, httpx.HTTPError) as exc:
                     inputs[name] = exc
-            if args.fixture and not inputs:
-                parser.error("--fixture requires an import")
             logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-            print(collect(repo, config, inputs, mode="fixture" if args.fixture else "authorized_import"))
+            print(collect(repo, config, inputs))
             return
         bundle = repo.read(args.run)
         if args.command == "evaluate":

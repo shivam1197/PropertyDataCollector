@@ -29,7 +29,6 @@ def collection(repo):
             upload = st.file_uploader(f"{adapter.label} authorized export", type=["csv", "json"], key=source)
             if upload is not None:
                 uploads[source] = (Path(upload.name).name, upload.getvalue())
-        mode = st.selectbox("Input provenance", ["Authorized exports", "Synthetic fixtures"])
         submitted = st.form_submit_button("Start collection")
     if submitted:
         if not sources or not city.strip() or not locality.strip():
@@ -49,7 +48,7 @@ def collection(repo):
             bar.progress(min(1.0, finished / len(sources)))
 
         run = collect(repo, config, {k: v for k, v in uploads.items() if k in sources},
-                      mode="fixture" if mode == "Synthetic fixtures" else "authorized_import", progress=progress)
+                      progress=progress)
         st.success(f"Run saved · {run}")
 
 
@@ -87,8 +86,10 @@ def comparison(bundle):
             and r["area_definition"] not in {None, "unspecified"}]
     if rows:
         frame = pd.DataFrame(rows)
+        if "price_basis" not in frame:
+            frame["price_basis"] = None
         frame["cohort"] = (frame["property_type"] + " · " + frame["bhk"].fillna("unknown").astype(str)
-                           + " BHK · " + frame["area_definition"])
+                           + " BHK · " + frame["area_definition"] + " · " + frame["price_basis"].fillna("unspecified"))
         cohort = st.selectbox("Comparable group", sorted(frame["cohort"].unique()))
         frame = frame[frame["cohort"] == cohort]
         sizes = frame.groupby("source")["property_id"].transform("size")

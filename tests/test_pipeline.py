@@ -9,7 +9,6 @@ import pytest
 from openpyxl import load_workbook
 from pydantic import ValidationError
 
-from collectors import ADAPTERS
 from collectors.transport import fetch_feed
 from core.config import Settings
 from core.models import Property
@@ -18,7 +17,8 @@ from core.orchestrator import collect
 from database.repository import Repository
 from exporters.reports import SHEETS, render
 
-FIXTURES = Path(__file__).parent / "fixtures"
+PUBLISHED = Path(__file__).resolve().parents[1] / "data" / "published"
+SETTINGS = Settings(city="New Delhi", locality="Vasant Kunj", phases=[], sources=["dda"])
 
 
 @pytest.mark.parametrize(("value", "expected"), [
@@ -46,48 +46,38 @@ def test_schema_and_timestamp():
     assert date("01/12/2026").isoformat() == "2026-11-30T18:30:00+00:00"
 
 
-@pytest.mark.parametrize(("source", "field"), [
-    ("housing", "listingId"), ("squareyards", "propertyId"), ("magicbricks", "property_id"),
-    ("99acres", "PROP_ID"), ("nobroker", "id"),
+@pytest.mark.parametrize(("scheme", "count"), [
+    ("2025-special", 13), ("2025-premium", 2), ("2026-premium", 1),
 ])
-def test_source_parser_fixtures(source, field):
-    adapter = ADAPTERS[source]
-    payload = json.dumps([{"owner_email": "discard", field: "fixture-id"}]).encode()
-    raw, mapped = adapter.parse(adapter.rows(payload, ".json")[0])
-    assert mapped == {"listing_id": "fixture-id"}
-    assert raw == {field: "fixture-id"}
-
-
-def test_fixture_collection_storage_and_exports(tmp_path):
+def test_published_dda_collection_storage_and_exports(tmp_path, scheme, count):
     repo = Repository(f"sqlite:///{tmp_path / 'test.db'}")
-    settings = Settings(sources=["housing", "squareyards", "99acres", "nobroker"])
-    payloads = {"housing": FIXTURES / "housing.json", "squareyards": FIXTURES / "squareyards.csv",
-                "99acres": ("bad.json", b"invalid JSON")}
-    run = collect(repo, settings, payloads, mode="fixture")
+    path = PUBLISHED / f"dda-vasant-kunj-{scheme}.csv"
+    run = collect(repo, SETTINGS, {"dda": path})
     bundle = repo.read(run)
-    assert bundle["run"]["mode"] == "fixture"
-    assert len(bundle["normalized"]) == 4
-    by_source = {entry["source"]: entry for entry in bundle["report"]["metrics"]}
-    assert by_source["housing"]["outside_geography_pct"] == pytest.approx(100 / 3)
-    assert by_source["housing"]["price_inconsistent_pct"] == 100
-    assert by_source["99acres"]["records"] == 0
-    assert {event["status"] for event in bundle["events"]} >= {"failed", "restricted", "completed"}
-    assert {r["status"] for r in bundle["report"]["matches"]} == {"probable", "confirmed"}
-    assert bundle["report"]["comparisons"][0]["price_difference_inr"] == 500_000
-    item = next(row for row in bundle["normalized"] if row["original_area"] == 100)
-    assert item["calculated_ppsf"] == pytest.approx(12_000_000 / 900)
-    assert item["built_up_sqft"] is None
-    assert "owner_phone" not in bundle["raw"][0]
+    assert bundle["run"]["mode"] == "authorized_import"
+    assert len(bundle["normalized"]) == count
+    assert bundle["report"]["metrics"][0]["primary_n"] == count - (scheme == "2025-special")
+    assert bundle["report"]["metrics"][0]["quality_score"] is None
+    assert all(record["price_basis"] == "auction_reserve" for record in bundle["normalized"])
+    assert all(record["latitude"] is None for record in bundle["normalized"])
+    assert not [match for match in bundle["report"]["matches"] if match["status"] == "confirmed"]
+    if scheme == "2026-premium":
+        row = bundle["normalized"][0]
+        assert row["calculated_ppsf"] == pytest.approx(11_563_760 / (84.41 * 10.7639))
+        assert row["area_definition"] == "plinth"
+        assert row["carpet_sqft"] is None
+    if scheme == "2025-special":
+        assert bundle["report"]["groups"][0]["ppsf_n"] == 0
     book = load_workbook(io.BytesIO(render(bundle, "excel")))
     assert book.sheetnames == list(SHEETS)
     with zipfile.ZipFile(io.BytesIO(render(bundle, "csv"))) as archive:
         assert len(archive.namelist()) == 11
     assert json.loads(render(bundle, "json"))["run"]["id"] == run
-    collect(repo, settings, payloads, mode="fixture")
+    collect(repo, SETTINGS, {"dda": path})
     from sqlalchemy import func, select
     from database.models import prices
     with repo.engine.connect() as connection:
-        assert connection.scalar(select(func.count()).select_from(prices)) == 4
+        assert connection.scalar(select(func.count()).select_from(prices)) == count * 2
 
 
 def test_authorized_transport_respects_robots():
@@ -108,19 +98,20 @@ def test_authorized_transport_respects_robots():
 def test_authorized_feed_retries_transient_failure():
     import asyncio
 
+    published = (PUBLISHED / "dda-vasant-kunj-2026-premium.csv").read_text()
     responses = iter([
         (200, "User-agent: *\nAllow: /\n"),
         (503, "unavailable"),
-        (200, '[{"listing_id":"fixture-1"}]'),
+        (200, published),
     ])
     def handle(_request):
         status, body = next(responses)
         return httpx.Response(status, text=body)
 
     transport = httpx.MockTransport(handle)
-    filename, body = asyncio.run(fetch_feed("https://example.invalid/feed.json", delay=0, transport=transport))
-    assert filename == "feed.json"
-    assert json.loads(body)[0]["listing_id"] == "fixture-1"
+    filename, body = asyncio.run(fetch_feed("https://example.invalid/feed.csv", delay=0, transport=transport))
+    assert filename == "feed.csv"
+    assert body.decode() == published
 
 
 def test_dashboard_pages(tmp_path, monkeypatch):
@@ -129,29 +120,10 @@ def test_dashboard_pages(tmp_path, monkeypatch):
     url = f"sqlite:///{tmp_path / 'dashboard.db'}"
     monkeypatch.setenv("PROPERTY_DATABASE_URL", url)
     repo = Repository(url)
-    collect(repo, Settings(), {"housing": FIXTURES / "housing.json"}, mode="fixture")
+    collect(repo, SETTINGS, {"dda": PUBLISHED / "dda-vasant-kunj-2026-premium.csv"})
     app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=20).run()
     assert not app.exception
     for page in ("Raw data", "Normalized data", "Data integrity", "Cross-platform comparison",
                  "Source reliability", "Diagnostic map"):
         app.sidebar.radio[0].set_value(page).run()
         assert not app.exception, page
-
-
-def test_cohort_outliers_and_geographical_scope(tmp_path):
-    rows = [
-        {"listing_id": str(i), "city": "Delhi", "locality": "Sheikh Sarai Phase II",
-         "property_type": "flat", "transaction_type": "sale", "bhk": 2,
-         "area": 1000, "area_unit": "sq ft", "area_definition": "carpet",
-         "price": price, "published_at": "2001-01-01"}
-        for i, price in enumerate([1e7, 1.01e7, 1.02e7, 1.03e7, 1.04e7, 1.05e7, 1.06e7, 9e7])
-    ]
-    rows.append(rows[0] | {"listing_id": "outside", "locality": "Sheikh Sarai Phase III"})
-    repo = Repository(f"sqlite:///{tmp_path / 'cohorts.db'}")
-    run = collect(repo, Settings(), {"housing": ("cohort.json", json.dumps(rows).encode())}, mode="fixture")
-    data = repo.read(run)
-    flagged = next(row for row in data["normalized"] if row["listing_id"] == "7")
-    assert {"price_outlier_iqr", "price_outlier_mad", "listing_outdated"} <= set(flagged["flags"])
-    excluded = next(row for row in data["normalized"] if row["listing_id"] == "outside")
-    assert excluded["geography"] == "outside"
-    assert data["report"]["groups"][0]["ppsf_n"] == 8

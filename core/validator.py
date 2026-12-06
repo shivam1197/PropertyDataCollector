@@ -17,6 +17,9 @@ def validate(record, config):
         if allowed and value not in allowed:
             record.flags.append(f"unknown_{field}" if value is None else f"outside_{field}_filter")
             matches = False
+    if record.listing_status == "withdrawn":
+        record.flags.append("withdrawn_listing")
+        matches = False
     record.in_scope = record.geography == "primary" and matches
     for module in (area_consistency, price_consistency, freshness):
         module.check(record, config)

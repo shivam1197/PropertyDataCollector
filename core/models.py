@@ -20,6 +20,7 @@ class Property(BaseModel):
     bhk: int | None = Field(default=None, ge=0)
     bathrooms: int | None = Field(default=None, ge=0)
     price_inr: float | None = Field(default=None, gt=0)
+    price_basis: str | None = None
     original_price: str | None = None
     reported_ppsf: float | None = Field(default=None, gt=0)
     calculated_ppsf: float | None = Field(default=None, gt=0)
@@ -41,6 +42,7 @@ class Property(BaseModel):
     published_at: datetime | None = None
     updated_at: datetime | None = None
     collected_at: datetime
+    listing_status: str | None = None
     verification_status: str | None = None
     geography: str = "unknown"
     in_scope: bool = False

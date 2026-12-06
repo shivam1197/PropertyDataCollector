@@ -23,8 +23,6 @@ bundle = repo.read(run_id)
 report = bundle["report"]
 st.header(page)
 st.caption(f"{bundle['run']['mode'].replace('_', ' ').title()} · {len(bundle['normalized'])} records")
-if bundle["run"]["mode"] == "fixture":
-    st.warning("Synthetic fixture data. Do not use these results as market evidence.")
 exports(bundle)
 if page == "Raw data":
     browse(bundle["raw"])

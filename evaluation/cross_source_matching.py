@@ -4,7 +4,7 @@ from statistics import median
 
 def group(record):
     return (record.city, record.property_type, record.transaction_type, record.bhk,
-            record.area_definition)
+            record.area_definition, record.price_basis)
 
 
 def summarize(records):
@@ -17,7 +17,7 @@ def summarize(records):
         prices = [r.price_inr for r in members if r.price_inr is not None]
         rates = [r.calculated_ppsf for r in members if r.calculated_ppsf and
                  r.area_definition not in {None, "unspecified"}]
-        names = ("source", "city", "property_type", "transaction", "bhk", "area_definition")
+        names = ("source", "city", "property_type", "transaction", "bhk", "area_definition", "price_basis")
         result.append(dict(zip(names, dimensions)) | dict(
             listings=len(members), priced_n=len(prices), ppsf_n=len(rates),
             minimum_price=min(prices, default=None), maximum_price=max(prices, default=None),

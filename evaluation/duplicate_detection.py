@@ -13,13 +13,14 @@ def detect(records, descriptions, threshold):
     for left, right in combinations(records, 2):
         confirmed = bool(left.source == right.source and (
             (left.listing_id and left.listing_id == right.listing_id) or
-            (left.url and left.url == right.url)
+            (not left.listing_id and not right.listing_id and left.url and left.url == right.url)
         ))
         evidence = []
         if confirmed:
             evidence.append(("same_source_listing_identity", 1.0))
         elif left.in_scope and right.in_scope and left.property_type == right.property_type:
-            if left.transaction_type != right.transaction_type or left.bhk != right.bhk:
+            if (left.transaction_type != right.transaction_type or left.bhk != right.bhk
+                    or left.price_basis != right.price_basis):
                 continue
             if left.sub_locality and right.sub_locality and left.sub_locality != right.sub_locality:
                 continue

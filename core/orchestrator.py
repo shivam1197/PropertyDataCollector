@@ -11,9 +11,7 @@ from core.validator import validate
 logger = logging.getLogger(__name__)
 
 
-def collect(repo, config, inputs=None, *, mode="authorized_import", progress=None):
-    if mode not in {"authorized_import", "fixture"}:
-        raise ValueError("Unknown collection mode")
+def collect(repo, config, inputs=None, *, progress=None):
     inputs = inputs or {}
     started = datetime.now(timezone.utc)
     run_id = str(uuid4())
@@ -66,6 +64,6 @@ def collect(repo, config, inputs=None, *, mode="authorized_import", progress=Non
     descriptions = {r.property_id: description for _, description, r in observations if description}
     report = evaluate(records, descriptions, config)
     run = dict(id=run_id, started_at=started.isoformat(), finished_at=datetime.now(timezone.utc).isoformat(),
-               settings=config.model_dump(mode="json"), mode=mode if inputs else "live_access_check")
+               settings=config.model_dump(mode="json"), mode="authorized_import" if inputs else "live_access_check")
     repo.save(run, observations, report, events, ADAPTERS)
     return run_id

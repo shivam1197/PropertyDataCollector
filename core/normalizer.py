@@ -117,7 +117,7 @@ def normalize(values, source, identifier, collected_at):
         flags.append("invalid_or_unknown_area_unit")
     definitions = {"carpet": "carpet", "carpet area": "carpet", "built up": "built_up",
                    "built up area": "built_up", "super built up": "super_built_up",
-                   "super built up area": "super_built_up"}
+                   "super built up area": "super_built_up", "plinth": "plinth", "plinth area": "plinth"}
     definition = definitions.get(key(get("area_definition")))
     reported_definition = definitions.get(key(get("reported_area_definition")))
     areas = {}
@@ -159,7 +159,7 @@ def normalize(values, source, identifier, collected_at):
         sub_locality=phase(get("sub_locality")) or None, project=get("project"),
         property_type=kind or None, transaction_type=transaction or None,
         bhk=int(config[1]) if config else 0 if key(get("bhk")) in {"studio", "rk", "1 rk"} else None,
-        price_inr=price, original_price=get("price"), reported_ppsf=money(get("reported_ppsf")),
+        price_inr=price, price_basis=key(get("price_basis")).replace(" ", "_") or None, original_price=get("price"), reported_ppsf=money(get("reported_ppsf")),
         original_area=original, original_area_unit=unit, area_sqft=sqft,
         area_definition=definition or ("unspecified" if sqft else None),
         reported_area_definition=reported_definition,
@@ -167,6 +167,7 @@ def normalize(values, source, identifier, collected_at):
         floor=integer(get("floor")), property_age=get("property_age"), furnishing=get("furnishing"),
         latitude=number(get("latitude")), longitude=number(get("longitude")),
         coordinate_precision=key(get("coordinate_precision")) or None,
+        listing_status=key(get("listing_status")) or None,
         verification_status=key(get("verification_status")) or None,
         collected_at=collected_at, flags=flags, **areas, **counts, **dates,
     )
